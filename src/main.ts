@@ -1,0 +1,169 @@
+import '@fontsource/cormorant-garamond/cyrillic-600.css'
+import '@fontsource/cormorant-garamond/latin-600.css'
+import '@fontsource/alegreya-sans/cyrillic-400.css'
+import '@fontsource/alegreya-sans/latin-400.css'
+import './style.css'
+import { gsap } from 'gsap'
+import { deal, detail, positions, reading, type Card } from './reading.ts'
+import { changeScene, toggleSound } from './audio.ts'
+
+const el = (id: string) => document.getElementById(id)!
+const modal = document.querySelector('dialog')!
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const table = el('table')
+const shown = new Set<number>()
+let cards: Card[] = []
+let busy = false
+let inside = false
+
+import('./effects.ts')
+  .then((m) => m.atmosphere(el('particles'), () => inside, motion))
+  .catch(() => document.body.classList.add('still'))
+for (const name of ['room', 'deck']) new Image().src = './art/' + name + '.webp'
+
+function illustration(id: number) {
+  return `<span aria-hidden="true" class="tile" style="background-position:${(id % 6) * 20}% ${(Math.floor(id / 6) * 100) / 3}%"></span>`
+}
+
+function popup(title: string, label: string, body: string, action: string, next?: () => void) {
+  el('content').innerHTML = `<div class="label">${label}</div><h2 id="modal-title">${title}</h2>${body}`
+  el('continue').textContent = action
+  el('continue').onclick = () => {
+    modal.close()
+    next?.()
+  }
+  modal.showModal()
+  modal.scrollTop = 0
+}
+
+el('close').onclick = () => modal.close()
+el('help').onclick = () =>
+  popup(
+    'Как играть',
+    'Таро ведьмы',
+    '<p>Нажми на избушку, чтобы войти. На столе тебя ждут три карты. Открывай их по одной в любом порядке.</p>' +
+      '<p><b>Исток</b> — на что ты можешь опереться.<br><b>Настоящее</b> — что важно сейчас.<br><b>Путь</b> — какой шаг стоит обдумать.</p>' +
+      '<p>После третьей карты ведьма свяжет их значения в один рассказ. Любую открытую карту можно перечитать.</p>',
+    'Понятно',
+  )
+
+function summary() {
+  if (shown.size !== 3) return
+  const story = reading(cards)
+  const icons = cards
+    .map((card, i) => `<div>${illustration(card.id)}<small>${positions[i]}</small>${card.name}</div>`)
+    .join('')
+  popup(
+    story.title,
+    'Итог расклада',
+    `<div class="trio">${icons}</div><p>${story.text}</p><p class="advice">${story.advice}</p>`,
+    'Новый расклад',
+    start,
+  )
+}
+
+function explain(i: number) {
+  const card = cards[i]
+  const complete = shown.size === 3
+  popup(
+    card.name,
+    positions[i],
+    illustration(card.id) + '<p>' + card.meaning + '</p><p class="advice">' + detail(card, i) + '</p>',
+    complete ? 'Итог расклада' : 'К картам',
+    complete ? summary : undefined,
+  )
+}
+
+function reveal(i: number, button: HTMLButtonElement) {
+  if (busy || modal.open) return
+  if (shown.has(i)) return explain(i)
+  busy = true
+  const card = cards[i]
+  const face = button.querySelector('span')!
+  const duration = motion.matches ? 0 : 0.26
+  gsap
+    .timeline()
+    .to(face, { scaleX: 0, duration, ease: 'power2.in' })
+    .call(() => {
+      face.className = 'face open'
+      face.innerHTML = illustration(card.id) + '<strong>' + card.name + '</strong>'
+      button.setAttribute('aria-label', positions[i] + ' — ' + card.name)
+      shown.add(i)
+    })
+    .to(face, { scaleX: 1, duration, ease: 'power2.out' })
+    .call(() => {
+      busy = false
+      el('invitation').textContent = [
+        '',
+        'Открой ещё одну карту',
+        'Осталась одна карта',
+        'Три карты открыты',
+      ][shown.size]
+      el('result').hidden = shown.size !== 3
+      button.focus({ preventScroll: true })
+      explain(i)
+    })
+}
+
+function start() {
+  shown.clear()
+  cards = deal()
+  table.replaceChildren()
+  el('result').hidden = true
+  el('invitation').textContent = 'Открой три карты по одной'
+  positions.forEach((name, i) => {
+    const button = document.createElement('button')
+    button.className = 'card'
+    button.setAttribute('aria-label', 'Открыть карту — ' + name)
+    button.innerHTML =
+      '<span class="face back">' + illustration(22) + '</span><span class="caption">' + name + '</span>'
+    button.onclick = () => reveal(i, button)
+    table.append(button)
+  })
+  table.querySelector('button')!.focus({ preventScroll: true })
+}
+
+function travel(room: boolean) {
+  if (busy || inside === room) return
+  busy = true
+  const speed = motion.matches ? 0 : room ? 1.65 : 0.5
+  const tl = gsap.timeline()
+  tl.to(room ? '#forest' : '#inside', { opacity: 0, duration: speed * 0.18 })
+    .to('#wood', { scale: room && !motion.matches ? 3.2 : 1, duration: speed, ease: 'power2.inOut' }, 0)
+    .to('#fade', { opacity: 1, duration: speed * 0.48 }, speed * 0.52)
+    .call(() => {
+      inside = room
+      for (const id of ['forest', 'wood', 'help']) el(id).hidden = room
+      for (const id of ['inside', 'room', 'leave']) el(id).hidden = !room
+      gsap.set(room ? '#inside' : '#forest', { opacity: 1 })
+      changeScene(room)
+      if (room) start()
+      else el('enter').focus({ preventScroll: true })
+    })
+    .to('#fade', { opacity: 0, duration: speed * 0.27 })
+    .call(() => {
+      busy = false
+    })
+}
+el('enter').onclick = el('hut').onclick = () => travel(true)
+el('leave').onclick = () => travel(false)
+el('result').onclick = summary
+el('audio').onclick = () => {
+  const on = toggleSound()
+  el('audio').classList.toggle('off', !on)
+  el('audio').setAttribute('aria-label', on ? 'Выключить звук' : 'Включить звук')
+}
+el('screen').hidden = !document.fullscreenEnabled
+el('screen').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    el('screen').hidden = true
+  }
+}
+document.onfullscreenchange = () =>
+  el('screen').setAttribute(
+    'aria-label',
+    document.fullscreenElement ? 'Выйти из полноэкранного режима' : 'На весь экран',
+  )

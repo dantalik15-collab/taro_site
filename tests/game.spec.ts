@@ -1,0 +1,97 @@
+import { test, expect } from '@playwright/test'
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [768, 1024],
+  [640, 320],
+  [1366, 768],
+  [1920, 1080],
+]) {
+  test('Play through at ' + width + '×' + height, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.locator('#audio').click()
+    await expect(page.locator('#audio')).toHaveAccessibleName('Включить звук')
+    await page.locator('#help').click()
+    await expect(page.locator('#modal-title')).toHaveText('Как играть')
+    await page.keyboard.press('Escape')
+    await page.locator(width > 768 ? '#enter' : '#hut').click()
+    await expect(page.locator('.back')).toHaveCount(3)
+    const room = await page.locator('#room').boundingBox()
+    expect(Math.abs(room!.x + room!.width / 2 - width / 2)).toBeLessThan(1)
+    for (const [k, i] of [2, 0, 2, 1].entries()) {
+      await expect(page.locator('#result')).toBeHidden()
+      const card = page.locator('.card').nth(i)
+      await card.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('dialog')).toBeVisible()
+      await expect(page.locator('.open')).toHaveCount([1, 2, 2, 3][k])
+      await expect(page.locator('#modal-title')).toHaveText(await card.locator('strong').innerText())
+      await page.locator('#continue').click()
+    }
+    await expect(page.locator('.trio .tile')).toHaveCount(3)
+    await page.keyboard.press('Escape')
+    const result = await page.locator('#result').boundingBox()
+    const table = await page.locator('#table').boundingBox()
+    expect(result!.y).toBeGreaterThanOrEqual(table!.y + table!.height - 1)
+    await page.locator('#result').click()
+    await page.locator('#continue').click()
+    await expect(page.locator('.back')).toHaveCount(3)
+    await expect(page.locator('#result')).toBeHidden()
+    await page.locator('#leave').click()
+    await expect(page.locator('#forest')).toBeVisible()
+    expect(errors).toEqual([])
+  })
+}
+
+test('Animated transition, quick clicks and rotation on a touch device', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } })
+  await page.goto('/')
+  await expect(page.locator('canvas')).toBeVisible()
+  await page.locator('#hut').tap()
+  await expect(page.locator('#inside')).toBeVisible({ timeout: 15000 })
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForTimeout(1000)
+  const room = await page.locator('#room').boundingBox()
+  expect(Math.abs(room!.x + room!.width / 2 - 422)).toBeLessThan(1)
+  await page.locator('.card').first().tap()
+  await page.locator('.card').last().dispatchEvent('click')
+  await expect(page.locator('dialog')).toBeVisible()
+  await expect(page.locator('.open')).toHaveCount(1)
+  await page.close()
+})
+
+test('All six reveal orders produce the same result without WebGL', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value(type: string, ...args: unknown[]) {
+        if (type.includes('webgl')) return null
+        return Reflect.apply(original, this, [type, ...args])
+      },
+    })
+  })
+  await page.goto('/')
+  await page.locator('#audio').click()
+  // Keep the deal identical while varying only the player's actions.
+  await page.evaluate(() => {
+    Math.random = () => 0.1
+  })
+  await page.locator('#enter').click()
+  const results = new Set()
+  for (const order of ['012', '021', '102', '120', '201', '210']) {
+    for (const index of order) {
+      await page.locator('.card').nth(Number(index)).click()
+      await page.locator('#continue').click()
+    }
+    await expect(page.locator('.trio')).toBeVisible()
+    results.add(await page.locator('#content').innerText())
+    await page.locator('#continue').click()
+  }
+  expect(results.size).toBe(1)
+})

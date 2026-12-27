@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#071226" />
+    <title>Таро ведьмы · Расклад на три карты</title>
+    <link rel="icon" href="./star.svg" />
+  </head>
+  <body>
+    <main>
+      <div id="landscape" aria-hidden="true">
+        <div id="wood" class="scene"><div class="glow"></div></div>
+        <div id="room" class="scene" hidden><div class="glow"></div></div>
+      </div>
+      <div id="particles" aria-hidden="true"></div>
+      <div id="veil"></div>
+      <section id="forest">
+        <header>
+          <h1>Таро ведьмы</h1>
+          <div class="subtitle"><i></i>Расклад на три карты<i></i></div>
+        </header>
+        <button id="hut" aria-label="Избушка ведьмы"></button>
+        <button class="primary" id="enter">Войти в избушку</button>
+      </section>
+      <section id="inside" hidden aria-label="Стол ведьмы">
+        <h2 id="invitation" aria-live="polite"></h2>
+        <div id="table"></div>
+        <button class="primary" id="result" hidden>Итог расклада</button>
+      </section>
+      <nav>
+        <button id="help">
+          <span class="circle"
+            ><svg viewBox="0 0 24 24">
+              <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" /></svg></span
+          >Как играть
+        </button>
+        <button id="leave" hidden>
+          <span class="circle"
+            ><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18" /></svg></span
+          >В лес
+        </button>
+        <button class="circle" id="audio" aria-label="Выключить звук">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 9h4l6-5v16l-6-5H2Z" />
+            <path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+            <path class="muted" d="m16 9 6 6m0-6-6 6" />
+          </svg>
+        </button>
+        <button class="circle" id="screen" aria-label="На весь экран">
+          <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" /></svg>
+        </button>
+      </nav>
+      <div id="fade"></div>
+    </main>
+    <dialog aria-labelledby="modal-title">
+      <button id="close" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19" /></svg>
+      </button>
+      <div id="content"></div>
+      <button id="continue" class="primary"></button>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
