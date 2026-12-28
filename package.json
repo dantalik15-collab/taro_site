@@ -1,12 +1,13 @@
 {
   "name": "taro-site",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
     "preview": "vite preview",
+    "build:offline": "node scripts/offline.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:browser": "playwright test"
   },

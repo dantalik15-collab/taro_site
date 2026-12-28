@@ -605,3 +605,34 @@ p {
     gap: 8px;
   }
 }
+
+/* Keep the two cutouts registered to the room artwork at every aspect ratio. */
+#shoulders,
+#hood {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  transform-origin: 50% 43%;
+}
+#shoulders {
+  mask-image: radial-gradient(ellipse 31% 15% at 50% 44%, black 56%, transparent 92%);
+}
+#hood {
+  mask-image: radial-gradient(ellipse 23% 33% at 50% 16%, black 68%, transparent 99%);
+}
+#portrait {
+  position: absolute;
+  /* Align the eyes in the 362 px cels with (838, 172) on the 1672 × 941 painting. */
+  left: 39.8%;
+  top: 7.92%;
+  width: 20.3%;
+  height: 36.07%;
+  background: url(/art/witch.webp) 0 0 / 400% 300% no-repeat;
+  mask-image: radial-gradient(ellipse 49% 55% at 50% 49%, black 67%, transparent 92%);
+}
+#portrait[data-cel='0'] {
+  opacity: 0;
+}
+#room[data-anger='3'] #portrait {
+  filter: contrast(1.07) saturate(1.13);
+}

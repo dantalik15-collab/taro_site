@@ -95,3 +95,68 @@ test('All six reveal orders produce the same result without WebGL', async ({ pag
   }
   expect(results.size).toBe(1)
 })
+
+test('The witch laughs, settles, grows angry once per new card and resets', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 650 })
+  await page.goto('/')
+  await page.locator('#enter').click()
+  const room = page.locator('#room')
+  const portrait = page.locator('#portrait')
+  await expect(room).toHaveAttribute('data-action', 'laugh')
+  await expect(portrait).toHaveAttribute('data-cel', /^[2-7]$/)
+  await expect(room).toHaveAttribute('data-action', 'idle', { timeout: 7000 })
+  await expect(portrait).toHaveAttribute('data-cel', '0')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [i, cel] of [
+    [2, 8],
+    [2, 8],
+    [0, 9],
+    [1, 11],
+  ]) {
+    await page.locator('.card').nth(i).click()
+    await expect(portrait).toHaveAttribute('data-cel', String(cel))
+    await page.locator('#continue').click()
+    if (cel === 9) await expect(room).toHaveAttribute('data-action', 'warning')
+  }
+  await page.locator('#continue').click()
+  await expect(room).toHaveAttribute('data-action', 'idle')
+  await expect(portrait).toHaveAttribute('data-cel', '0')
+})
+
+for (const dismiss of ['continue', 'close', 'escape']) {
+  test('Warning plays only after the second unique card closes via ' + dismiss, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    // Record which decoded buffers actually start, including short plays.
+    await page.addInitScript(() => {
+      const start = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        const duration = this.buffer?.duration ?? 0
+        if (duration > 4.25 && duration < 4.35) {
+          const root = document.documentElement
+          root.dataset.warnings = String(Number(root.dataset.warnings ?? 0) + 1)
+        }
+        return start.apply(this, args)
+      }
+    })
+    await page.goto('/')
+    await page.locator('#enter').click()
+    const root = page.locator('html')
+    const cards = page.locator('.card')
+    await cards.nth(1).click()
+    await page.locator('#continue').click()
+    await cards.nth(1).click()
+    await page.keyboard.press('Escape')
+    await cards.nth(0).click()
+    await expect(page.locator('dialog')).toBeVisible()
+    await expect(root).not.toHaveAttribute('data-warnings', '1')
+    if (dismiss === 'escape') await page.keyboard.press('Escape')
+    else await page.locator('#' + dismiss).click()
+    await expect(root).toHaveAttribute('data-warnings', '1')
+    await expect(page.locator('#invitation')).toHaveText('Стой… подумай…')
+    await cards.nth(0).click()
+    await page.locator('#continue').click()
+    await cards.nth(2).click()
+    await page.locator('#continue').click()
+    await expect(root).toHaveAttribute('data-warnings', '1')
+  })
+}

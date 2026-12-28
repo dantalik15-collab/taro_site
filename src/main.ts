@@ -5,7 +5,8 @@ import '@fontsource/alegreya-sans/latin-400.css'
 import './style.css'
 import { gsap } from 'gsap'
 import { deal, detail, positions, reading, type Card } from './reading.ts'
-import { changeScene, toggleSound } from './audio.ts'
+import { setAnger } from './witch.ts'
+import { changeScene, toggleSound, stopVoice, warn } from './audio.ts'
 
 const el = (id: string) => document.getElementById(id)!
 const modal = document.querySelector('dialog')!
@@ -13,13 +14,15 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const table = el('table')
 const shown = new Set<number>()
 let cards: Card[] = []
+let warningTimer = 0
 let busy = false
 let inside = false
 
 import('./effects.ts')
   .then((m) => m.atmosphere(el('particles'), () => inside, motion))
   .catch(() => document.body.classList.add('still'))
-for (const name of ['room', 'deck']) new Image().src = './art/' + name + '.webp'
+if (import.meta.env.MODE !== 'offline')
+  for (const name of ['room', 'deck', 'witch']) new Image().src = './art/' + name + '.webp'
 
 function illustration(id: number) {
   return `<span aria-hidden="true" class="tile" style="background-position:${(id % 6) * 20}% ${(Math.floor(id / 6) * 100) / 3}%"></span>`
@@ -74,10 +77,23 @@ function explain(i: number) {
   )
 }
 
+function warnOnce() {
+  if (!inside || shown.size !== 2) return
+  warn()
+  el('invitation').textContent = 'Стой… подумай…'
+  warningTimer = window.setTimeout(() => {
+    if (inside && shown.size === 2) el('invitation').textContent = 'Осталась одна карта'
+  }, 3950)
+}
+
 function reveal(i: number, button: HTMLButtonElement) {
   if (busy || modal.open) return
   if (shown.has(i)) return explain(i)
   busy = true
+  if (shown.size === 0) {
+    stopVoice()
+    setAnger(0)
+  }
   const card = cards[i]
   const face = button.querySelector('span')!
   const duration = motion.matches ? 0 : 0.26
@@ -89,8 +105,10 @@ function reveal(i: number, button: HTMLButtonElement) {
       face.innerHTML = illustration(card.id) + '<strong>' + card.name + '</strong>'
       button.setAttribute('aria-label', positions[i] + ' — ' + card.name)
       shown.add(i)
+      setAnger(shown.size)
     })
     .to(face, { scaleX: 1, duration, ease: 'power2.out' })
+    .to({}, { duration: motion.matches ? 0 : 0.42 })
     .call(() => {
       busy = false
       el('invitation').textContent = [
@@ -101,11 +119,20 @@ function reveal(i: number, button: HTMLButtonElement) {
       ][shown.size]
       el('result').hidden = shown.size !== 3
       button.focus({ preventScroll: true })
+      if (shown.size === 2) modal.addEventListener('close', warnOnce, { once: true })
       explain(i)
     })
 }
 
+function resetWitch() {
+  window.clearTimeout(warningTimer)
+  modal.removeEventListener('close', warnOnce)
+  stopVoice()
+  setAnger(0)
+}
+
 function start() {
+  resetWitch()
   shown.clear()
   cards = deal()
   table.replaceChildren()
@@ -136,9 +163,12 @@ function travel(room: boolean) {
       for (const id of ['forest', 'wood', 'help']) el(id).hidden = room
       for (const id of ['inside', 'room', 'leave']) el(id).hidden = !room
       gsap.set(room ? '#inside' : '#forest', { opacity: 1 })
-      changeScene(room)
       if (room) start()
-      else el('enter').focus({ preventScroll: true })
+      else {
+        resetWitch()
+        el('enter').focus({ preventScroll: true })
+      }
+      changeScene(room)
     })
     .to('#fade', { opacity: 0, duration: speed * 0.27 })
     .call(() => {
