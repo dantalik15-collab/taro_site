@@ -5,7 +5,7 @@ import '@fontsource/alegreya-sans/latin-400.css'
 import './style.css'
 import { gsap } from 'gsap'
 import { deal, detail, positions, reading, type Card } from './reading.ts'
-import { setAnger } from './witch.ts'
+import { setAnger, settleLaugh } from './witch.ts'
 import { changeScene, toggleSound, stopVoice, warn } from './audio.ts'
 
 const el = (id: string) => document.getElementById(id)!
@@ -92,7 +92,7 @@ function reveal(i: number, button: HTMLButtonElement) {
   busy = true
   if (shown.size === 0) {
     stopVoice()
-    setAnger(0)
+    settleLaugh()
   }
   const card = cards[i]
   const face = button.querySelector('span')!

@@ -97,15 +97,41 @@ test('All six reveal orders produce the same result without WebGL', async ({ pag
 })
 
 test('The witch laughs, settles, grows angry once per new card and resets', async ({ page }) => {
+  test.setTimeout(45000)
   await page.setViewportSize({ width: 800, height: 650 })
   await page.goto('/')
   await page.locator('#enter').click()
   const room = page.locator('#room')
   const portrait = page.locator('#portrait')
   await expect(room).toHaveAttribute('data-action', 'laugh')
-  await expect(portrait).toHaveAttribute('data-cel', /^[2-7]$/)
+  await expect(page.locator('#smile')).toBeVisible()
+  await expect(portrait).toHaveAttribute('data-cel', '0')
+  const gesture = await room.evaluate((node) => {
+    const effects = ['#hood', '#shoulders', '#portrait'].map((selector) =>
+      node
+        .querySelector(selector)!
+        .getAnimations()
+        .map((animation) => (animation.effect as KeyframeEffect).getKeyframes().length),
+    )
+    return effects
+  })
+  expect(gesture).toEqual([[3], [3], []])
   await expect(room).toHaveAttribute('data-action', 'idle', { timeout: 7000 })
   await expect(portrait).toHaveAttribute('data-cel', '0')
+  await expect(page.locator('#smile')).toHaveCount(0)
+  // Observe changes throughout an interval longer than the old 5.7 s blink
+  // timer. A snapshot at the end would miss a short face swap.
+  const changes = await page.locator('#hood').evaluate(async (head) => {
+    let count = 0
+    const observer = new MutationObserver((records) => {
+      count += records.length
+    })
+    observer.observe(head, { attributes: true, childList: true, subtree: true })
+    await new Promise((resolve) => setTimeout(resolve, 6200))
+    observer.disconnect()
+    return count + head.getAnimations({ subtree: true }).length
+  })
+  expect(changes).toBe(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const [i, cel] of [
     [2, 8],

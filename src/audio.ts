@@ -1,5 +1,5 @@
 import { Howl, Howler } from 'howler'
-import { perform } from './witch.ts'
+import { laugh as animateLaugh, whisper } from './witch.ts'
 
 const wind = new Howl({ src: ['./sound/wind.mp3'], loop: true, volume: 0.36 })
 const fire = new Howl({ src: ['./sound/fire.mp3'], loop: true, volume: 0.65 })
@@ -43,30 +43,28 @@ export function stopVoice() {
 
 // Drive the cels from playback position. After mute or if audio can't start,
 // keep the silent animation running from its last known position.
-function cue(action: 'laugh' | 'warning', sound: Howl) {
+export function warn() {
+  if (!inside) return
   stopVoice()
-  const id = enabled && !document.hidden ? sound.play() : undefined
-  if (action === 'warning' && id !== undefined) fire.volume(0.38)
+  const id = enabled && !document.hidden ? warning.play() : undefined
+  if (id !== undefined) fire.volume(0.38)
   let origin = performance.now()
-  perform(action, () => {
+  whisper(() => {
     const now = performance.now()
-    if (id !== undefined && sound.playing(id) && sound.state() === 'loaded') {
-      const t = sound.seek(id)
+    if (id !== undefined && warning.playing(id) && warning.state() === 'loaded') {
+      const t = warning.seek(id)
       if (typeof t === 'number' && t > 0) origin = now - t * 1000
     }
     return (now - origin) / 1000
   })
 }
 
-export function warn() {
-  if (inside) cue('warning', warning)
-}
-
 export function changeScene(room: boolean) {
   inside = room
   if (room) {
     wind.stop()
-    cue('laugh', laugh)
+    if (enabled && !document.hidden) laugh.play()
+    animateLaugh()
   } else {
     stopVoice()
     fire.stop()

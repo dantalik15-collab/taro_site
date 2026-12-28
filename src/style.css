@@ -636,3 +636,12 @@ p {
 #room[data-anger='3'] #portrait {
   filter: contrast(1.07) saturate(1.13);
 }
+#smile {
+  filter: blur(0.055dvh);
+  position: absolute;
+  left: 45.45455%;
+  top: 27.2051%;
+  width: 9.56938%;
+  height: 10.627%;
+  pointer-events: none;
+}
