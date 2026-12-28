@@ -424,8 +424,18 @@ p {
   font-size: clamp(18px, 2.4dvh, 22px);
   text-wrap: pretty;
 }
-.advice {
+.meaning,
+.outlook {
   color: var(--gold);
+}
+.meaning {
+  font: 600 clamp(22px, 3.2dvh, 27px)/1.1 var(--display);
+  text-wrap: balance;
+  margin-bottom: 0;
+}
+.interpretation {
+  margin-top: 10px;
+  text-wrap: balance;
 }
 #continue {
   margin-top: 8px;

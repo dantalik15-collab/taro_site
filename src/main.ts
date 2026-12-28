@@ -45,7 +45,7 @@ el('help').onclick = () =>
     'Как играть',
     'Таро ведьмы',
     '<p>Нажми на избушку, чтобы войти. На столе тебя ждут три карты. Открывай их по одной в любом порядке.</p>' +
-      '<p><b>Исток</b> — на что ты можешь опереться.<br><b>Настоящее</b> — что важно сейчас.<br><b>Путь</b> — какой шаг стоит обдумать.</p>' +
+      `<p><b>${positions[0]}</b> — что привело к ситуации.<br><b>${positions[1]}</b> — что происходит сейчас.<br><b>${positions[2]}</b> — как могут развиться события.</p>` +
       '<p>После третьей карты ведьма свяжет их значения в один рассказ. Любую открытую карту можно перечитать.</p>',
     'Понятно',
   )
@@ -59,7 +59,7 @@ function summary() {
   popup(
     story.title,
     'Итог расклада',
-    `<div class="trio">${icons}</div><p>${story.text}</p><p class="advice">${story.advice}</p>`,
+    `<div class="trio">${icons}</div><p>${story.text}</p><p class="outlook">${story.outlook}</p>`,
     'Новый расклад',
     start,
   )
@@ -71,7 +71,7 @@ function explain(i: number) {
   popup(
     card.name,
     positions[i],
-    illustration(card.id) + '<p>' + card.meaning + '</p><p class="advice">' + detail(card, i) + '</p>',
+    `${illustration(card.id)}<p class="meaning">${card.meaning}</p><p class="interpretation">${detail(card, i)}</p>`,
     complete ? 'Итог расклада' : 'К картам',
     complete ? summary : undefined,
   )

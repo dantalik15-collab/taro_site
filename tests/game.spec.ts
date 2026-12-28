@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { deck, positions, detail } from '../src/reading.ts'
 
 for (const [width, height] of [
   [320, 568],
@@ -18,9 +19,11 @@ for (const [width, height] of [
     await expect(page.locator('#audio')).toHaveAccessibleName('Включить звук')
     await page.locator('#help').click()
     await expect(page.locator('#modal-title')).toHaveText('Как играть')
+    await expect(page.locator('#content b')).toHaveText([...positions])
     await page.keyboard.press('Escape')
     await page.locator(width > 768 ? '#enter' : '#hut').click()
     await expect(page.locator('.back')).toHaveCount(3)
+    await expect(page.locator('.caption')).toHaveText([...positions])
     const room = await page.locator('#room').boundingBox()
     expect(Math.abs(room!.x + room!.width / 2 - width / 2)).toBeLessThan(1)
     for (const [k, i] of [2, 0, 2, 1].entries()) {
@@ -30,10 +33,16 @@ for (const [width, height] of [
       await page.keyboard.press('Enter')
       await expect(page.locator('dialog')).toBeVisible()
       await expect(page.locator('.open')).toHaveCount([1, 2, 2, 3][k])
-      await expect(page.locator('#modal-title')).toHaveText(await card.locator('strong').innerText())
+      const name = await card.locator('strong').innerText()
+      const arcana = deck.find((c) => c.name === name)!
+      await expect(page.locator('#modal-title')).toHaveText(name)
+      await expect(page.locator('#content .label')).toHaveText(positions[i])
+      await expect(page.locator('.meaning')).toHaveText(arcana.meaning)
+      await expect(page.locator('.interpretation')).toHaveText(detail(arcana, i))
       await page.locator('#continue').click()
     }
     await expect(page.locator('.trio .tile')).toHaveCount(3)
+    await expect(page.locator('.trio small')).toHaveText([...positions])
     await page.keyboard.press('Escape')
     const result = await page.locator('#result').boundingBox()
     const table = await page.locator('#table').boundingBox()
