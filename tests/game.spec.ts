@@ -104,21 +104,34 @@ test('The witch laughs, settles, grows angry once per new card and resets', asyn
   const room = page.locator('#room')
   const portrait = page.locator('#portrait')
   await expect(room).toHaveAttribute('data-action', 'laugh')
-  await expect(page.locator('#smile')).toBeVisible()
-  await expect(portrait).toHaveAttribute('data-cel', '0')
-  const gesture = await room.evaluate((node) => {
-    const effects = ['#hood', '#shoulders', '#portrait'].map((selector) =>
-      node
-        .querySelector(selector)!
-        .getAnimations()
-        .map((animation) => (animation.effect as KeyframeEffect).getKeyframes().length),
-    )
-    return effects
+  const frames = await page.locator('#laugh-poses').evaluate((stack) => {
+    const animations = stack.getAnimations({ subtree: true })
+    // Seek both within and between holds, without relying on renderer FPS.
+    const layers = [stack, stack.querySelector('.grin')!, stack.querySelector('.fangs')!]
+    const sample = [450, 810, 1030, 1300, 1900, 2120, 2500, 3400, 3640].map((time) => {
+      for (const animation of animations) {
+        animation.pause()
+        animation.currentTime = time
+      }
+      return layers.map((layer) => Number(getComputedStyle(layer).opacity))
+    })
+    animations.forEach((animation) => animation.play())
+    return sample
   })
-  expect(gesture).toEqual([[3], [3], []])
+  expect(frames).toEqual([
+    [1, 0, 0],
+    [1, 0, 0],
+    [1, 0.5, 0],
+    [1, 1, 0],
+    [1, 1, 0],
+    [1, 1, 0.5],
+    [1, 1, 1],
+    [1, 1, 1],
+    [0.5, 1, 1],
+  ])
   await expect(room).toHaveAttribute('data-action', 'idle', { timeout: 7000 })
   await expect(portrait).toHaveAttribute('data-cel', '0')
-  await expect(page.locator('#smile')).toHaveCount(0)
+  await expect(page.locator('#laugh-poses')).toHaveCSS('opacity', '0')
   // Observe changes throughout an interval longer than the old 5.7 s blink
   // timer. A snapshot at the end would miss a short face swap.
   const changes = await page.locator('#hood').evaluate(async (head) => {

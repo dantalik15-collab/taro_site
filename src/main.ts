@@ -22,7 +22,7 @@ import('./effects.ts')
   .then((m) => m.atmosphere(el('particles'), () => inside, motion))
   .catch(() => document.body.classList.add('still'))
 if (import.meta.env.MODE !== 'offline')
-  for (const name of ['room', 'deck', 'witch']) new Image().src = './art/' + name + '.webp'
+  for (const name of ['room', 'deck', 'witch', 'laugh']) new Image().src = './art/' + name + '.webp'
 
 function illustration(id: number) {
   return `<span aria-hidden="true" class="tile" style="background-position:${(id % 6) * 20}% ${(Math.floor(id / 6) * 100) / 3}%"></span>`

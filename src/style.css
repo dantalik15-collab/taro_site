@@ -606,27 +606,20 @@ p {
   }
 }
 
-/* Keep the two cutouts registered to the room artwork at every aspect ratio. */
-#shoulders,
+/* All portraits use the same fixed registration in the room painting. */
 #hood {
   position: absolute;
   inset: 0;
-  background: inherit;
-  transform-origin: 50% 43%;
 }
-#shoulders {
-  mask-image: radial-gradient(ellipse 31% 15% at 50% 44%, black 56%, transparent 92%);
-}
-#hood {
-  mask-image: radial-gradient(ellipse 23% 33% at 50% 16%, black 68%, transparent 99%);
-}
+#laugh-poses,
 #portrait {
   position: absolute;
-  /* Align the eyes in the 362 px cels with (838, 172) on the 1672 × 941 painting. */
   left: 39.8%;
   top: 7.92%;
   width: 20.3%;
   height: 36.07%;
+}
+#portrait {
   background: url(/art/witch.webp) 0 0 / 400% 300% no-repeat;
   mask-image: radial-gradient(ellipse 49% 55% at 50% 49%, black 67%, transparent 92%);
 }
@@ -636,12 +629,21 @@ p {
 #room[data-anger='3'] #portrait {
   filter: contrast(1.07) saturate(1.13);
 }
-#smile {
-  filter: blur(0.055dvh);
+/* Keep eyes, hood and chin in the underlying painting perfectly still. */
+#laugh-poses {
+  opacity: 0;
+  mask-image: radial-gradient(ellipse 26% 17% at 51% 65%, black 67%, transparent 98%);
+}
+#laugh-poses > div {
   position: absolute;
-  left: 45.45455%;
-  top: 27.2051%;
-  width: 9.56938%;
-  height: 10.627%;
-  pointer-events: none;
+  inset: 0;
+  background: url(/art/laugh.webp) 0 0 / 200% 200% no-repeat;
+}
+#laugh-poses .grin {
+  background-position: 100% 0;
+  opacity: 0;
+}
+#laugh-poses .fangs {
+  background-position: 0 100%;
+  opacity: 0;
 }

@@ -1,15 +1,12 @@
-import { drawSmile } from './smile.ts'
-
-// Row-major cels in the 4 × 3 atlas. Cel 0 reveals the original painting.
-const hood = document.getElementById('hood')!
-const shoulders = document.getElementById('shoulders')!
+const poses = document.getElementById('laugh-poses')!
+const grin = poses.querySelector<HTMLElement>('.grin')!
+const fangs = poses.querySelector<HTMLElement>('.fangs')!
 const portrait = document.getElementById('portrait')!
 const room = document.getElementById('room')!
 const rest = [0, 8, 9, 11]
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 let frame = 0
 let entrance: Animation[] = []
-let jaw = 0
 
 function pose(cel: number) {
   if (portrait.dataset.cel === String(cel)) return
@@ -19,8 +16,6 @@ function pose(cel: number) {
 
 function clearPerformance() {
   cancelAnimationFrame(frame)
-  drawSmile(0)
-  jaw = 0
   for (const animation of entrance) {
     animation.onfinish = null
     animation.cancel()
@@ -35,54 +30,49 @@ export function setAnger(level: number) {
   pose(rest[level])
 }
 
-// Use one continuous gesture. Let the compositor ease into the lean and back,
-// independently of audio buffer timing and individual syllables.
+// Stack the drawings so the previous pose stays opaque under the incoming
+// one. Fade the whole stack out to restore the exact original painting.
 export function laugh() {
   clearPerformance()
   room.dataset.action = 'laugh'
-  const duration = 3800
-  const lean = (element: HTMLElement, transform: string, peak: number) =>
-    element.animate(
-      [
-        { transform: 'none', easing: 'ease-in-out' },
-        { transform: motion.matches ? 'none' : transform, offset: peak, easing: 'ease-in-out' },
-        { transform: 'none' },
-      ],
-      { duration, fill: 'both' },
-    )
-  const head = lean(hood, 'translateY(-0.7%) rotate(-1.35deg)', 0.46)
-  entrance.push(head, lean(shoulders, 'translateY(-0.38%)', 0.52))
-  head.onfinish = () => setAnger(0)
-  function smile() {
-    const t = Number(head.currentTime) / duration
-    // A single broad smile, with a slower release as the sound trails off.
-    const u = Math.min(1, Math.max(0, Math.min(t / 0.44, (1 - t) / 0.56)))
-    jaw = (motion.matches ? 0.45 : 1) * Math.sin((u * Math.PI) / 2) ** 1.1
-    drawSmile(jaw)
-    frame = requestAnimationFrame(smile)
-  }
-  smile()
+  const duration = 3750
+  const fade = motion.matches ? 100 : 220
+  const timing = { duration, fill: 'both' as const }
+  const reveal = (at: number) => [
+    { opacity: 0, offset: at / duration, easing: 'ease-in-out' },
+    { opacity: 1, offset: (at + fade) / duration },
+  ]
+  const sequence = poses.animate(
+    [
+      ...reveal(0),
+      { opacity: 1, offset: (duration - fade) / duration, easing: 'ease-in-out' },
+      { opacity: 0, offset: 1 },
+    ],
+    timing,
+  )
+  entrance.push(
+    sequence,
+    grin.animate([...reveal(920), { opacity: 1, offset: 1 }], timing),
+    fangs.animate([...reveal(2010), { opacity: 1, offset: 1 }], timing),
+  )
+  sequence.onfinish = () => setAnger(0)
 }
 
-// An early card selection should settle the current pose during the first
-// half of its flip, before the new expression takes over.
+// Fade from whichever drawing was visible when the player chose a card.
 export function settleLaugh() {
   if (room.dataset.action !== 'laugh') return
-  const opening = jaw
-  const head = getComputedStyle(hood).transform
-  const body = getComputedStyle(shoulders).transform
-  clearPerformance()
-  const timing = { duration: 210, easing: 'ease-out', fill: 'forwards' as const }
-  entrance.push(
-    hood.animate([{ transform: head }, { transform: 'none' }], timing),
-    shoulders.animate([{ transform: body }, { transform: 'none' }], timing),
-  )
-  function release() {
-    const progress = Math.min(1, Number(entrance[0].currentTime) / timing.duration)
-    drawSmile(opening * (1 - progress) ** 2)
-    if (progress < 1) frame = requestAnimationFrame(release)
+  for (const animation of entrance) {
+    animation.onfinish = null
+    animation.pause()
   }
-  release()
+  const opacity = getComputedStyle(poses).opacity
+  entrance.push(
+    poses.animate([{ opacity }, { opacity: '0' }], {
+      duration: 180,
+      easing: 'ease-out',
+      fill: 'both',
+    }),
+  )
 }
 
 export function whisper(clock: () => number) {
