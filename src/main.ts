@@ -4,6 +4,7 @@ import '@fontsource/alegreya-sans/cyrillic-400.css'
 import '@fontsource/alegreya-sans/latin-400.css'
 import './style.css'
 import { gsap } from 'gsap'
+import { setupArt } from './art.ts'
 import { deal, detail, positions, reading, type Card } from './reading.ts'
 import { setAnger, settleLaugh } from './witch.ts'
 import { changeScene, toggleSound, stopVoice, warn } from './audio.ts'
@@ -18,11 +19,12 @@ let warningTimer = 0
 let busy = false
 let inside = false
 
+setupArt()
 import('./effects.ts')
   .then((m) => m.atmosphere(el('particles'), () => inside, motion))
   .catch(() => document.body.classList.add('still'))
 if (import.meta.env.MODE !== 'offline')
-  for (const name of ['room', 'deck', 'witch', 'laugh']) new Image().src = './art/' + name + '.webp'
+  for (const name of ['deck', 'laugh']) new Image().src = './art/' + name + '.webp'
 
 function illustration(id: number) {
   return `<span aria-hidden="true" class="tile" style="background-position:${(id % 6) * 20}% ${(Math.floor(id / 6) * 100) / 3}%"></span>`

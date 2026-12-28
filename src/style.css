@@ -75,12 +75,10 @@ section {
   background-size: 100% 100%;
 }
 #wood {
-  background-image: url(/art/forest.webp);
   transform-origin: 50% 64%;
 }
 #room {
   width: max(100vw, 170dvh);
-  background-image: url(/art/room.webp);
 }
 .glow {
   mix-blend-mode: screen;
@@ -458,7 +456,6 @@ p {
 @media (max-aspect-ratio: 9/10) {
   #wood {
     width: clamp(100vw, 56.3dvh, 115vw);
-    background-image: url(/art/winter.webp);
   }
   #wood .glow {
     background:
@@ -630,7 +627,8 @@ p {
   height: 36.07%;
 }
 #portrait {
-  background: url(/art/witch.webp) 0 0 / 400% 300% no-repeat;
+  background-size: 400% 300%;
+  background-repeat: no-repeat;
   mask-image: radial-gradient(ellipse 49% 55% at 50% 49%, black 67%, transparent 92%);
 }
 #portrait[data-cel='0'] {

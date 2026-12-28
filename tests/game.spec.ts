@@ -8,6 +8,7 @@ for (const [width, height] of [
   [640, 320],
   [1366, 768],
   [1920, 1080],
+  [2560, 1440],
 ]) {
   test('Play through at ' + width + '×' + height, async ({ page }) => {
     const errors: string[] = []

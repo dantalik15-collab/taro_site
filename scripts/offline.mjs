@@ -28,7 +28,7 @@ async function inline(source, pattern) {
   return source
 }
 const html = await inline(asset('.html').source, /\.\/(star\.(svg))/g)
-const js = await inline(asset('.js').code, /\.\/(sound\/[\w-]+\.(mp3))/g)
+const js = await inline(asset('.js').code, /\.\/((?:sound|art)\/[\w-]+\.(mp3|webp))/g)
 const css = await inline(asset('.css').source, /\.\.\/((?:art\/)?[\w-]+\.(webp|svg))/g)
 const bundled = html
   .replace(
